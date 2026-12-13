@@ -1,5 +1,6 @@
 services:
   retro:
+    image: ghcr.io/olifink/retro:latest
     build: .
     container_name: retro-board
     ports:

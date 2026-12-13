@@ -36,6 +36,12 @@ If you run the container on your laptop and open `http://localhost:3000`, phones
    ```
 2. Or click **Customize QR base URL** directly inside the QR panel on the facilitator screen.
 
+### Using Prebuilt Image from GitHub Container Registry
+
+```bash
+docker run --rm -p 3000:3000 -e PUBLIC_URL=http://192.168.1.50:3000 ghcr.io/olifink/retro:latest
+```
+
 ### Using `docker build` & `docker run`
 
 ```bash
