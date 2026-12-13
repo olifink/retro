@@ -1,0 +1,12 @@
+services:
+  retro:
+    build: .
+    container_name: retro-board
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - PORT=3000
+      # Optional: Set PUBLIC_URL so the QR code uses your LAN IP or domain
+      # instead of localhost (e.g., http://192.168.1.50:3000 or https://retro.example.com)
+      - PUBLIC_URL=${PUBLIC_URL:-}
+    restart: unless-stopped

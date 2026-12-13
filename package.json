@@ -1,0 +1,13 @@
+{
+  "name": "retro-board",
+  "version": "1.0.0",
+  "description": "Anonymous in-memory Agile Retrospective web app with ESVP poll (QR code) and HHH (Helped, Hindered, Hypothesis) board",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Retro Board — Facilitator View</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">R</div>
+        <div class="title-block">
+          <input
+            id="sessionTitleInput"
+            class="session-title-input"
+            type="text"
+            maxlength="80"
+            aria-label="Retrospective title"
+            value="Team Retrospective"
+          />
+          <div class="status-row">
+            <span id="liveDot" class="live-dot"></span>
+            <span id="connectionStatus">Connecting…</span>
+            <span>·</span>
+            <span>Anonymous · RAM-only</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="segmented" aria-label="Retrospective activities">
+        <button id="tabEsvp" type="button" class="active">1. ESVP Check-In</button>
+        <button id="tabHhh" type="button">2. HHH Board</button>
+      </nav>
+
+      <div class="actions-group">
+        <button id="openQrModalBtn" type="button" class="btn btn-primary">Show QR Code</button>
+        <a href="/join" target="_blank" rel="noopener" class="btn">Participant View ↗</a>
+        <button id="resetAllBtn" type="button" class="btn btn-danger">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ESVP ACTIVITY -->
+    <section id="esvpSection">
+      <div class="esvp-layout">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h1 class="card-title">ESVP Check-In</h1>
+              <p class="card-subtitle">Anonymous pulse check — how is everyone showing up today?</p>
+            </div>
+            <div class="actions-group">
+              <span id="esvpTotalPill" class="pill">0 votes</span>
+              <button id="toggleEsvpHideBtn" type="button" class="btn btn-sm">Hide Votes</button>
+              <button id="resetEsvpBtn" type="button" class="btn btn-sm">Reset ESVP</button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div id="esvpBlindBanner" class="blind-banner hidden">
+              <span><strong>Blind voting active:</strong> Votes are being collected anonymously and hidden until you reveal them.</span>
+              <button id="revealEsvpInlineBtn" type="button" class="btn btn-primary btn-sm">Reveal Votes</button>
+            </div>
+
+            <div id="esvpGrid" class="esvp-grid">
+              <article class="esvp-card" data-choice="explorer">
+                <div class="esvp-card-top">
+                  <div style="display:flex;gap:12px;align-items:flex-start;">
+                    <div class="esvp-badge">E</div>
+                    <div>
+                      <h2 class="esvp-name">Explorer</h2>
+                      <p class="esvp-desc">Eager to discover new ideas and insights</p>
+                    </div>
+                  </div>
+                  <div class="esvp-metric">
+                    <div class="esvp-count" data-count="explorer">0</div>
+                    <div class="esvp-pct" data-pct="explorer">0%</div>
+                  </div>
+                </div>
+                <div class="progress-track"><div class="progress-fill" data-bar="explorer"></div></div>
+              </article>
+
+              <article class="esvp-card" data-choice="shopper">
+                <div class="esvp-card-top">
+                  <div style="display:flex;gap:12px;align-items:flex-start;">
+                    <div class="esvp-badge">S</div>
+                    <div>
+                      <h2 class="esvp-name">Shopper</h2>
+                      <p class="esvp-desc">Looking for one or two useful takeaways</p>
+                    </div>
+                  </div>
+                  <div class="esvp-metric">
+                    <div class="esvp-count" data-count="shopper">0</div>
+                    <div class="esvp-pct" data-pct="shopper">0%</div>
+                  </div>
+                </div>
+                <div class="progress-track"><div class="progress-fill" data-bar="shopper"></div></div>
+              </article>
+
+              <article class="esvp-card" data-choice="visitor">
+                <div class="esvp-card-top">
+                  <div style="display:flex;gap:12px;align-items:flex-start;">
+                    <div class="esvp-badge">V</div>
+                    <div>
+                      <h2 class="esvp-name">Visitor</h2>
+                      <p class="esvp-desc">Happy to be here and observe</p>
+                    </div>
+                  </div>
+                  <div class="esvp-metric">
+                    <div class="esvp-count" data-count="visitor">0</div>
+                    <div class="esvp-pct" data-pct="visitor">0%</div>
+                  </div>
+                </div>
+                <div class="progress-track"><div class="progress-fill" data-bar="visitor"></div></div>
+              </article>
+
+              <article class="esvp-card" data-choice="prisoner">
+                <div class="esvp-card-top">
+                  <div style="display:flex;gap:12px;align-items:flex-start;">
+                    <div class="esvp-badge">P</div>
+                    <div>
+                      <h2 class="esvp-name">Prisoner</h2>
+                      <p class="esvp-desc">Feels required to attend, would rather be elsewhere</p>
+                    </div>
+                  </div>
+                  <div class="esvp-metric">
+                    <div class="esvp-count" data-count="prisoner">0</div>
+                    <div class="esvp-pct" data-pct="prisoner">0%</div>
+                  </div>
+                </div>
+                <div class="progress-track"><div class="progress-fill" data-bar="prisoner"></div></div>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <aside class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" style="font-size:16px;">Scan to Join Anonymously</h2>
+              <p class="card-subtitle">No login or name required</p>
+            </div>
+          </div>
+          <div class="qr-card-body">
+            <div class="qr-frame">
+              <img id="sidebarQrImg" alt="QR code to join retrospective" />
+            </div>
+            <div id="sidebarJoinUrl" class="qr-url-box"></div>
+            <div class="qr-actions">
+              <button id="copyUrlBtn" type="button" class="btn btn-sm">Copy Link</button>
+              <button id="enlargeQrBtn" type="button" class="btn btn-primary btn-sm">Enlarge</button>
+            </div>
+            <details class="qr-edit-details">
+              <summary>Customize QR base URL</summary>
+              <div class="qr-edit-row">
+                <input id="customBaseUrlInput" class="text-input" type="url" placeholder="http://192.168.1.50:3000" />
+                <button id="applyBaseUrlBtn" type="button" class="btn btn-sm">Apply</button>
+              </div>
+              <p class="hint">
+                If you opened this via <code>localhost</code>, replace it with your machine's LAN IP or domain so phones can scan it. You can also set the <code>PUBLIC_URL</code> env var in Docker.
+              </p>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- HHH ACTIVITY -->
+    <section id="hhhSection" class="hidden">
+      <div class="hhh-toolbar">
+        <div>
+          <h1 class="card-title" style="font-size:22px;">Helped · Hindered · Hypothesis</h1>
+          <p class="card-subtitle">Participants submit anonymous one-liners via the QR link — updates appear live below.</p>
+        </div>
+        <div class="actions-group">
+          <span id="hhhTotalPill" class="pill">0 one-liners</span>
+          <button id="sortHhhBtn" type="button" class="btn btn-sm">Sort: Newest</button>
+          <button id="toggleHhhHideBtn" type="button" class="btn btn-sm">Hide Cards</button>
+          <button id="exportMdBtn" type="button" class="btn btn-sm">Export Markdown</button>
+          <button id="resetHhhBtn" type="button" class="btn btn-sm">Reset HHH</button>
+        </div>
+      </div>
+
+      <div id="hhhBlindBanner" class="blind-banner hidden">
+        <span><strong>Silent brainstorm mode:</strong> One-liners are hidden while participants write so nobody is anchored.</span>
+        <button id="revealHhhInlineBtn" type="button" class="btn btn-primary btn-sm">Reveal All Cards</button>
+      </div>
+
+      <div class="card composer-card">
+        <form id="boardHhhForm" autocomplete="off">
+          <div class="category-pills" id="boardCategoryPills">
+            <button type="button" class="cat-pill active" data-category="helped">Helped</button>
+            <button type="button" class="cat-pill" data-category="hindered">Hindered</button>
+            <button type="button" class="cat-pill" data-category="hypothesis">Hypothesis</button>
+          </div>
+          <div class="composer-row">
+            <input
+              id="boardHhhInput"
+              class="text-input"
+              type="text"
+              maxlength="240"
+              placeholder="Add a one-liner directly from the board (optional)…"
+            />
+            <button type="submit" class="btn btn-primary">Add One-Liner</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="hhh-columns">
+        <div class="hhh-col" data-category="helped">
+          <div class="hhh-col-head">
+            <div>
+              <h2 class="hhh-col-title">Helped</h2>
+              <p class="hhh-col-desc">What moved the team forward?</p>
+            </div>
+            <span id="count-helped" class="hhh-col-count">0</span>
+          </div>
+          <div id="list-helped" class="hhh-list"></div>
+        </div>
+
+        <div class="hhh-col" data-category="hindered">
+          <div class="hhh-col-head">
+            <div>
+              <h2 class="hhh-col-title">Hindered</h2>
+              <p class="hhh-col-desc">What slowed us down or caused friction?</p>
+            </div>
+            <span id="count-hindered" class="hhh-col-count">0</span>
+          </div>
+          <div id="list-hindered" class="hhh-list"></div>
+        </div>
+
+        <div class="hhh-col" data-category="hypothesis">
+          <div class="hhh-col-head">
+            <div>
+              <h2 class="hhh-col-title">Hypothesis</h2>
+              <p class="hhh-col-desc">What experiment should we try next?</p>
+            </div>
+            <span id="count-hypothesis" class="hhh-col-count">0</span>
+          </div>
+          <div id="list-hypothesis" class="hhh-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Large QR Modal -->
+  <div id="qrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card">
+      <h2 id="qrModalTitle" class="card-title">Scan to Join the Retro</h2>
+      <p class="card-subtitle">100% anonymous — vote in ESVP and share HHH one-liners</p>
+      <div class="modal-qr">
+        <img id="modalQrImg" alt="Large QR code to join retrospective" />
+      </div>
+      <div id="modalJoinUrl" class="qr-url-box"></div>
+      <div class="qr-actions" style="margin-top:16px;">
+        <button id="modalCopyBtn" type="button" class="btn">Copy Link</button>
+        <button id="closeQrModalBtn" type="button" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/board.js"></script>
+</body>
+</html>

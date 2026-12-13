@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Join Retro — Anonymous</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner" style="max-width:680px;">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">R</div>
+        <div class="title-block">
+          <div id="joinSessionTitle" style="font-size:16px;font-weight:700;line-height:1.2;">Team Retrospective</div>
+          <div class="status-row">
+            <span id="liveDot" class="live-dot"></span>
+            <span id="connectionStatus">Connecting…</span>
+          </div>
+        </div>
+      </div>
+      <span class="pill pill-anon">Anonymous</span>
+    </div>
+  </header>
+
+  <main class="container-narrow">
+    <div style="display:flex;justify-content:center;margin-bottom:18px;">
+      <nav class="segmented" aria-label="Activities" style="width:100%;">
+        <button id="tabEsvp" type="button" class="active" style="flex:1;justify-content:center;">ESVP Poll</button>
+        <button id="tabHhh" type="button" style="flex:1;justify-content:center;">HHH One-Liners</button>
+      </nav>
+    </div>
+
+    <!-- PARTICIPANT ESVP -->
+    <section id="esvpSection">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h1 class="card-title">How are you feeling today?</h1>
+            <p class="card-subtitle">Tap one option to cast or change your anonymous vote.</p>
+          </div>
+          <span id="esvpTotalPill" class="pill">0 votes</span>
+        </div>
+
+        <div class="card-body">
+          <div id="esvpHiddenNotice" class="blind-banner hidden">
+            <span>Votes are hidden until the facilitator reveals them. Your vote is counted!</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:12px;" id="esvpOptions">
+            <button type="button" class="esvp-card esvp-vote-btn" data-choice="explorer">
+              <div class="esvp-card-top">
+                <div style="display:flex;gap:12px;align-items:flex-start;">
+                  <div class="esvp-badge">E</div>
+                  <div>
+                    <div class="esvp-name">Explorer</div>
+                    <p class="esvp-desc">Eager to discover new ideas and insights</p>
+                    <span class="selected-tag hidden" data-selected-tag="explorer">✓ Your choice</span>
+                  </div>
+                </div>
+                <div class="esvp-metric">
+                  <div class="esvp-count" data-count="explorer">0</div>
+                  <div class="esvp-pct" data-pct="explorer">0%</div>
+                </div>
+              </div>
+              <div class="progress-track"><div class="progress-fill" data-bar="explorer"></div></div>
+            </button>
+
+            <button type="button" class="esvp-card esvp-vote-btn" data-choice="shopper">
+              <div class="esvp-card-top">
+                <div style="display:flex;gap:12px;align-items:flex-start;">
+                  <div class="esvp-badge">S</div>
+                  <div>
+                    <div class="esvp-name">Shopper</div>
+                    <p class="esvp-desc">Looking for one or two useful takeaways</p>
+                    <span class="selected-tag hidden" data-selected-tag="shopper">✓ Your choice</span>
+                  </div>
+                </div>
+                <div class="esvp-metric">
+                  <div class="esvp-count" data-count="shopper">0</div>
+                  <div class="esvp-pct" data-pct="shopper">0%</div>
+                </div>
+              </div>
+              <div class="progress-track"><div class="progress-fill" data-bar="shopper"></div></div>
+            </button>
+
+            <button type="button" class="esvp-card esvp-vote-btn" data-choice="visitor">
+              <div class="esvp-card-top">
+                <div style="display:flex;gap:12px;align-items:flex-start;">
+                  <div class="esvp-badge">V</div>
+                  <div>
+                    <div class="esvp-name">Visitor</div>
+                    <p class="esvp-desc">Happy to be here and observe</p>
+                    <span class="selected-tag hidden" data-selected-tag="visitor">✓ Your choice</span>
+                  </div>
+                </div>
+                <div class="esvp-metric">
+                  <div class="esvp-count" data-count="visitor">0</div>
+                  <div class="esvp-pct" data-pct="visitor">0%</div>
+                </div>
+              </div>
+              <div class="progress-track"><div class="progress-fill" data-bar="visitor"></div></div>
+            </button>
+
+            <button type="button" class="esvp-card esvp-vote-btn" data-choice="prisoner">
+              <div class="esvp-card-top">
+                <div style="display:flex;gap:12px;align-items:flex-start;">
+                  <div class="esvp-badge">P</div>
+                  <div>
+                    <div class="esvp-name">Prisoner</div>
+                    <p class="esvp-desc">Feels required to attend, would rather be elsewhere</p>
+                    <span class="selected-tag hidden" data-selected-tag="prisoner">✓ Your choice</span>
+                  </div>
+                </div>
+                <div class="esvp-metric">
+                  <div class="esvp-count" data-count="prisoner">0</div>
+                  <div class="esvp-pct" data-pct="prisoner">0%</div>
+                </div>
+              </div>
+              <div class="progress-track"><div class="progress-fill" data-bar="prisoner"></div></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARTICIPANT HHH -->
+    <section id="hhhSection" class="hidden">
+      <div class="card composer-card">
+        <form id="joinHhhForm" autocomplete="off">
+          <div style="margin-bottom:10px;">
+            <h1 class="card-title" style="font-size:17px;">Share an Anonymous One-Liner</h1>
+            <p class="card-subtitle">Pick a group and jot down a short thought.</p>
+          </div>
+
+          <div class="category-pills" id="joinCategoryPills">
+            <button type="button" class="cat-pill active" data-category="helped">Helped</button>
+            <button type="button" class="cat-pill" data-category="hindered">Hindered</button>
+            <button type="button" class="cat-pill" data-category="hypothesis">Hypothesis</button>
+          </div>
+
+          <div class="composer-row">
+            <input
+              id="joinHhhInput"
+              class="text-input"
+              type="text"
+              maxlength="240"
+              placeholder="What helped the team this sprint?"
+              required
+            />
+            <button id="joinHhhSubmitBtn" type="submit" class="btn btn-primary">Post</button>
+          </div>
+          <div class="composer-meta">
+            <span>Posted anonymously · press Enter to submit</span>
+            <span id="charCounter">0 / 240</span>
+          </div>
+        </form>
+      </div>
+
+      <div id="hhhHiddenNotice" class="blind-banner hidden">
+        <span>Cards are hidden during silent brainstorm. Keep submitting — everything will appear once revealed!</span>
+      </div>
+
+      <div class="filter-chips" id="filterChips">
+        <button type="button" class="chip active" data-filter="all">All (<span id="chipCount-all">0</span>)</button>
+        <button type="button" class="chip" data-filter="helped">Helped (<span id="chipCount-helped">0</span>)</button>
+        <button type="button" class="chip" data-filter="hindered">Hindered (<span id="chipCount-hindered">0</span>)</button>
+        <button type="button" class="chip" data-filter="hypothesis">Hypothesis (<span id="chipCount-hypothesis">0</span>)</button>
+      </div>
+
+      <div id="joinHhhGroups" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="hhh-col" data-category="helped" id="group-helped">
+          <div class="hhh-col-head">
+            <div>
+              <h2 class="hhh-col-title">Helped</h2>
+              <p class="hhh-col-desc">What moved the team forward?</p>
+            </div>
+            <span id="count-helped" class="hhh-col-count">0</span>
+          </div>
+          <div id="list-helped" class="hhh-list"></div>
+        </div>
+
+        <div class="hhh-col" data-category="hindered" id="group-hindered">
+          <div class="hhh-col-head">
+            <div>
+              <h2 class="hhh-col-title">Hindered</h2>
+              <p class="hhh-col-desc">What slowed us down or caused friction?</p>
+            </div>
+            <span id="count-hindered" class="hhh-col-count">0</span>
+          </div>
+          <div id="list-hindered" class="hhh-list"></div>
+        </div>
+
+        <div class="hhh-col" data-category="hypothesis" id="group-hypothesis">
+          <div class="hhh-col-head">
+            <div>
+              <h2 class="hhh-col-title">Hypothesis</h2>
+              <p class="hhh-col-desc">What experiment should we try next?</p>
+            </div>
+            <span id="count-hypothesis" class="hhh-col-count">0</span>
+          </div>
+          <div id="list-hypothesis" class="hhh-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/join.js"></script>
+</body>
+</html>
