@@ -216,4 +216,105 @@ describe('Retro Board HTTP & SSE server', () => {
     const latest = received[received.length - 1];
     assert.equal(latest.esvp.counts.visitor, 1);
   });
+
+  it('handles Elephant in the Room submissions, upvoting, blind mode, and deletion', async () => {
+    await jsonRequest('/api/session/reset', { method: 'POST', body: { scope: 'all' } });
+
+    const author1 = 'anon-elephant-author-1';
+    const author2 = 'anon-elephant-author-2';
+
+    const created = await jsonRequest('/api/elephant/items', {
+      method: 'POST',
+      body: { voterId: author1, text: '  Cross-team   priorities keep shifting mid-sprint  ' },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.data.text, 'Cross-team priorities keep shifting mid-sprint');
+
+    const up = await jsonRequest(`/api/elephant/items/${created.data.id}/upvote`, {
+      method: 'POST',
+      body: { voterId: author2 },
+    });
+    assert.equal(up.status, 200);
+    assert.equal(up.data.voteCount, 1);
+
+    // Blind mode hides text while preserving total
+    await jsonRequest('/api/session/config', { method: 'POST', body: { elephantHidden: true } });
+    let state = await jsonRequest('/api/state');
+    assert.equal(state.data.elephant.total, 1);
+    assert.equal(state.data.elephant.items.length, 0);
+
+    await jsonRequest('/api/session/config', { method: 'POST', body: { elephantHidden: false } });
+    state = await jsonRequest('/api/state');
+    assert.equal(state.data.elephant.items.length, 1);
+    assert.ok(!JSON.stringify(state.data).includes(author1));
+
+    // Only author or facilitator can delete
+    const forbidden = await jsonRequest(`/api/elephant/items/${created.data.id}`, {
+      method: 'DELETE',
+      body: { voterId: author2 },
+    });
+    assert.equal(forbidden.status, 403);
+
+    const del = await jsonRequest(`/api/elephant/items/${created.data.id}`, {
+      method: 'DELETE',
+      body: { voterId: author1 },
+    });
+    assert.equal(del.status, 200);
+  });
+
+  it('handles Remember the Future headlines, upvoting, and live theme grouping', async () => {
+    await jsonRequest('/api/session/reset', { method: 'POST', body: { scope: 'all' } });
+
+    const author1 = 'anon-future-author-1';
+    const author2 = 'anon-future-author-2';
+
+    const h1 = await jsonRequest('/api/future/items', {
+      method: 'POST',
+      body: { voterId: author1, text: 'Zero-downtime deploys happen 10x a day' },
+    });
+    assert.equal(h1.status, 201);
+    assert.equal(h1.data.groupId, null);
+
+    const up = await jsonRequest(`/api/future/items/${h1.data.id}/upvote`, {
+      method: 'POST',
+      body: { voterId: author2 },
+    });
+    assert.equal(up.data.voteCount, 1);
+
+    // Create and rename a theme group, assign headline to it
+    const g1 = await jsonRequest('/api/future/groups', {
+      method: 'POST',
+      body: { name: 'CI Velocity' },
+    });
+    assert.equal(g1.status, 201);
+
+    const renamed = await jsonRequest(`/api/future/groups/${g1.data.id}`, {
+      method: 'PATCH',
+      body: { name: 'Fast & Reliable Delivery' },
+    });
+    assert.equal(renamed.status, 200);
+    assert.equal(renamed.data.name, 'Fast & Reliable Delivery');
+
+    const assigned = await jsonRequest(`/api/future/items/${h1.data.id}/group`, {
+      method: 'POST',
+      body: { groupId: g1.data.id },
+    });
+    assert.equal(assigned.status, 200);
+    assert.equal(assigned.data.groupId, g1.data.id);
+
+    let state = await jsonRequest('/api/state');
+    assert.equal(state.data.future.groups.length, 1);
+    assert.equal(state.data.future.items[0].groupId, g1.data.id);
+
+    // Deleting the group moves headlines back to Ungrouped (groupId: null)
+    const delGroup = await jsonRequest(`/api/future/groups/${g1.data.id}`, {
+      method: 'DELETE',
+      body: {},
+    });
+    assert.equal(delGroup.status, 200);
+
+    state = await jsonRequest('/api/state');
+    assert.equal(state.data.future.groups.length, 0);
+    assert.equal(state.data.future.items[0].groupId, null);
+  });
 });

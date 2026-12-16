@@ -2,12 +2,14 @@ import crypto from 'node:crypto';
 
 export const ESVP_CHOICES = ['explorer', 'shopper', 'visitor', 'prisoner'];
 export const HHH_CATEGORIES = ['helped', 'hindered', 'hypothesis'];
-export const ACTIVITIES = ['esvp', 'hhh'];
+export const ACTIVITIES = ['esvp', 'hhh', 'elephant', 'future'];
 
 const MAX_TITLE_LEN = 80;
 const MAX_ONELINER_LEN = 240;
+const MAX_GROUP_NAME_LEN = 60;
 const MAX_VOTER_ID_LEN = 64;
-const MAX_HHH_ITEMS = 500;
+const MAX_ITEMS_PER_ACTIVITY = 500;
+const MAX_FUTURE_GROUPS = 50;
 
 export class RetroStore {
   constructor({ publicUrl = '' } = {}) {
@@ -17,6 +19,8 @@ export class RetroStore {
     this.revision = 1;
     this.esvpRound = 1;
     this.hhhRound = 1;
+    this.elephantRound = 1;
+    this.futureRound = 1;
 
     // ESVP in-memory state (RAM only)
     this.esvpHidden = false;
@@ -25,6 +29,15 @@ export class RetroStore {
     // HHH in-memory state (RAM only)
     this.hhhHidden = false;
     this.hhhItems = []; // { id, category, text, createdAt, authorToken, upvotes: Set<voterId> }
+
+    // Elephant in the Room in-memory state (RAM only)
+    this.elephantHidden = false;
+    this.elephantItems = []; // { id, text, createdAt, authorToken, upvotes: Set<voterId> }
+
+    // Remember the Future in-memory state (RAM only)
+    this.futureHidden = false;
+    this.futureGroups = []; // { id, name, createdAt }
+    this.futureItems = []; // { id, text, groupId, createdAt, authorToken, upvotes: Set<voterId> }
 
     this.listeners = new Set();
     this.connectedClients = 0;
@@ -61,6 +74,57 @@ export class RetroStore {
       throw new ValidationError('Invalid voterId');
     }
     return clean;
+  }
+
+  _normalizeText(text, maxLen, label) {
+    if (typeof text !== 'string') {
+      throw new ValidationError(`${label} must be a string`);
+    }
+    const normalized = text.replace(/\s+/g, ' ').trim();
+    if (normalized.length === 0) {
+      throw new ValidationError(`${label} cannot be empty`);
+    }
+    if (normalized.length > maxLen) {
+      throw new ValidationError(`${label} must be ${maxLen} characters or fewer`);
+    }
+    return normalized;
+  }
+
+  _toggleUpvoteInList(list, itemId, voterId) {
+    const cleanVoter = this._validateVoterId(voterId);
+    const item = list.find((entry) => entry.id === itemId);
+    if (!item) {
+      throw new NotFoundError('Item not found');
+    }
+    let upvoted;
+    if (item.upvotes.has(cleanVoter)) {
+      item.upvotes.delete(cleanVoter);
+      upvoted = false;
+    } else {
+      item.upvotes.add(cleanVoter);
+      upvoted = true;
+    }
+    this.revision++;
+    this._notify();
+    return { id: item.id, upvoted, voteCount: item.upvotes.size };
+  }
+
+  _deleteItemInList(list, itemId, { voterId = null, facilitator = false } = {}) {
+    const idx = list.findIndex((entry) => entry.id === itemId);
+    if (idx === -1) {
+      throw new NotFoundError('Item not found');
+    }
+    const item = list[idx];
+    if (!facilitator) {
+      const cleanVoter = this._validateVoterId(voterId);
+      if (item.authorToken !== cleanVoter) {
+        throw new ForbiddenError('You can only delete your own submissions');
+      }
+    }
+    list.splice(idx, 1);
+    this.revision++;
+    this._notify();
+    return { deleted: true, id: itemId };
   }
 
   getPublicState() {
@@ -111,6 +175,38 @@ export class RetroStore {
               voteCount: item.upvotes.size,
             })),
       },
+      elephant: {
+        round: this.elephantRound,
+        hidden: this.elephantHidden,
+        total: this.elephantItems.length,
+        items: this.elephantHidden
+          ? []
+          : this.elephantItems.map((item) => ({
+              id: item.id,
+              text: item.text,
+              createdAt: item.createdAt,
+              voteCount: item.upvotes.size,
+            })),
+      },
+      future: {
+        round: this.futureRound,
+        hidden: this.futureHidden,
+        total: this.futureItems.length,
+        groups: this.futureGroups.map((g) => ({
+          id: g.id,
+          name: g.name,
+          createdAt: g.createdAt,
+        })),
+        items: this.futureHidden
+          ? []
+          : this.futureItems.map((item) => ({
+              id: item.id,
+              text: item.text,
+              groupId: item.groupId,
+              createdAt: item.createdAt,
+              voteCount: item.upvotes.size,
+            })),
+      },
     };
   }
 
@@ -130,19 +226,9 @@ export class RetroStore {
     if (!HHH_CATEGORIES.includes(category)) {
       throw new ValidationError(`Invalid HHH category. Must be one of: ${HHH_CATEGORIES.join(', ')}`);
     }
-    if (typeof text !== 'string') {
-      throw new ValidationError('Text must be a string');
-    }
-    // Enforce one-liner format: collapse whitespace and newlines
-    const normalized = text.replace(/\s+/g, ' ').trim();
-    if (normalized.length === 0) {
-      throw new ValidationError('One-liner cannot be empty');
-    }
-    if (normalized.length > MAX_ONELINER_LEN) {
-      throw new ValidationError(`One-liner must be ${MAX_ONELINER_LEN} characters or fewer`);
-    }
-    if (this.hhhItems.length >= MAX_HHH_ITEMS) {
-      throw new ValidationError(`Maximum of ${MAX_HHH_ITEMS} items reached in this session`);
+    const normalized = this._normalizeText(text, MAX_ONELINER_LEN, 'One-liner');
+    if (this.hhhItems.length >= MAX_ITEMS_PER_ACTIVITY) {
+      throw new ValidationError(`Maximum of ${MAX_ITEMS_PER_ACTIVITY} items reached in this session`);
     }
 
     const item = {
@@ -167,53 +253,150 @@ export class RetroStore {
   }
 
   toggleHhhUpvote(itemId, voterId) {
+    return this._toggleUpvoteInList(this.hhhItems, itemId, voterId);
+  }
+
+  deleteHhhItem(itemId, opts) {
+    return this._deleteItemInList(this.hhhItems, itemId, opts);
+  }
+
+  addElephantItem(voterId, text) {
     const cleanVoter = this._validateVoterId(voterId);
-    const item = this.hhhItems.find((entry) => entry.id === itemId);
+    const normalized = this._normalizeText(text, MAX_ONELINER_LEN, 'Elephant note');
+    if (this.elephantItems.length >= MAX_ITEMS_PER_ACTIVITY) {
+      throw new ValidationError(`Maximum of ${MAX_ITEMS_PER_ACTIVITY} items reached in this session`);
+    }
+
+    const item = {
+      id: crypto.randomUUID(),
+      text: normalized,
+      createdAt: Date.now(),
+      authorToken: cleanVoter,
+      upvotes: new Set(),
+    };
+    this.elephantItems.unshift(item);
+    this.revision++;
+    this._notify();
+
+    return {
+      id: item.id,
+      text: item.text,
+      createdAt: item.createdAt,
+      voteCount: 0,
+    };
+  }
+
+  toggleElephantUpvote(itemId, voterId) {
+    return this._toggleUpvoteInList(this.elephantItems, itemId, voterId);
+  }
+
+  deleteElephantItem(itemId, opts) {
+    return this._deleteItemInList(this.elephantItems, itemId, opts);
+  }
+
+  addFutureItem(voterId, text) {
+    const cleanVoter = this._validateVoterId(voterId);
+    const normalized = this._normalizeText(text, MAX_ONELINER_LEN, 'Headline');
+    if (this.futureItems.length >= MAX_ITEMS_PER_ACTIVITY) {
+      throw new ValidationError(`Maximum of ${MAX_ITEMS_PER_ACTIVITY} items reached in this session`);
+    }
+
+    const item = {
+      id: crypto.randomUUID(),
+      text: normalized,
+      groupId: null,
+      createdAt: Date.now(),
+      authorToken: cleanVoter,
+      upvotes: new Set(),
+    };
+    this.futureItems.unshift(item);
+    this.revision++;
+    this._notify();
+
+    return {
+      id: item.id,
+      text: item.text,
+      groupId: item.groupId,
+      createdAt: item.createdAt,
+      voteCount: 0,
+    };
+  }
+
+  toggleFutureUpvote(itemId, voterId) {
+    return this._toggleUpvoteInList(this.futureItems, itemId, voterId);
+  }
+
+  deleteFutureItem(itemId, opts) {
+    return this._deleteItemInList(this.futureItems, itemId, opts);
+  }
+
+  createFutureGroup(name) {
+    const normalized = this._normalizeText(name, MAX_GROUP_NAME_LEN, 'Group name');
+    if (this.futureGroups.length >= MAX_FUTURE_GROUPS) {
+      throw new ValidationError(`Maximum of ${MAX_FUTURE_GROUPS} groups reached`);
+    }
+    const group = {
+      id: crypto.randomUUID(),
+      name: normalized,
+      createdAt: Date.now(),
+    };
+    this.futureGroups.push(group);
+    this.revision++;
+    this._notify();
+    return group;
+  }
+
+  renameFutureGroup(groupId, name) {
+    const group = this.futureGroups.find((g) => g.id === groupId);
+    if (!group) {
+      throw new NotFoundError('Group not found');
+    }
+    const normalized = this._normalizeText(name, MAX_GROUP_NAME_LEN, 'Group name');
+    group.name = normalized;
+    this.revision++;
+    this._notify();
+    return group;
+  }
+
+  deleteFutureGroup(groupId) {
+    const idx = this.futureGroups.findIndex((g) => g.id === groupId);
+    if (idx === -1) {
+      throw new NotFoundError('Group not found');
+    }
+    this.futureGroups.splice(idx, 1);
+    for (const item of this.futureItems) {
+      if (item.groupId === groupId) {
+        item.groupId = null;
+      }
+    }
+    this.revision++;
+    this._notify();
+    return { deleted: true, id: groupId };
+  }
+
+  assignFutureItemGroup(itemId, groupId) {
+    const item = this.futureItems.find((entry) => entry.id === itemId);
     if (!item) {
       throw new NotFoundError('Item not found');
     }
-    let upvoted;
-    if (item.upvotes.has(cleanVoter)) {
-      item.upvotes.delete(cleanVoter);
-      upvoted = false;
-    } else {
-      item.upvotes.add(cleanVoter);
-      upvoted = true;
-    }
-    this.revision++;
-    this._notify();
-    return { id: item.id, upvoted, voteCount: item.upvotes.size };
-  }
-
-  deleteHhhItem(itemId, { voterId = null, facilitator = false } = {}) {
-    const idx = this.hhhItems.findIndex((entry) => entry.id === itemId);
-    if (idx === -1) {
-      throw new NotFoundError('Item not found');
-    }
-    const item = this.hhhItems[idx];
-    if (!facilitator) {
-      const cleanVoter = this._validateVoterId(voterId);
-      if (item.authorToken !== cleanVoter) {
-        throw new ForbiddenError('You can only delete your own one-liners');
+    const nextGroupId = groupId ? String(groupId) : null;
+    if (nextGroupId !== null) {
+      const exists = this.futureGroups.some((g) => g.id === nextGroupId);
+      if (!exists) {
+        throw new NotFoundError('Target group not found');
       }
     }
-    this.hhhItems.splice(idx, 1);
+    item.groupId = nextGroupId;
     this.revision++;
     this._notify();
-    return { deleted: true, id: itemId };
+    return { id: item.id, groupId: item.groupId };
   }
 
-  updateConfig({ sessionTitle, activeActivity, esvpHidden, hhhHidden }) {
+  updateConfig({ sessionTitle, activeActivity, esvpHidden, hhhHidden, elephantHidden, futureHidden }) {
     let changed = false;
 
     if (sessionTitle !== undefined) {
-      if (typeof sessionTitle !== 'string') {
-        throw new ValidationError('sessionTitle must be a string');
-      }
-      const clean = sessionTitle.replace(/\s+/g, ' ').trim();
-      if (clean.length === 0 || clean.length > MAX_TITLE_LEN) {
-        throw new ValidationError(`sessionTitle must be 1-${MAX_TITLE_LEN} characters`);
-      }
+      const clean = this._normalizeText(sessionTitle, MAX_TITLE_LEN, 'sessionTitle');
       if (clean !== this.sessionTitle) {
         this.sessionTitle = clean;
         changed = true;
@@ -230,19 +413,19 @@ export class RetroStore {
       }
     }
 
-    if (esvpHidden !== undefined) {
-      const next = Boolean(esvpHidden);
-      if (next !== this.esvpHidden) {
-        this.esvpHidden = next;
-        changed = true;
-      }
-    }
-
-    if (hhhHidden !== undefined) {
-      const next = Boolean(hhhHidden);
-      if (next !== this.hhhHidden) {
-        this.hhhHidden = next;
-        changed = true;
+    const booleanToggles = [
+      ['esvpHidden', esvpHidden],
+      ['hhhHidden', hhhHidden],
+      ['elephantHidden', elephantHidden],
+      ['futureHidden', futureHidden],
+    ];
+    for (const [key, val] of booleanToggles) {
+      if (val !== undefined) {
+        const next = Boolean(val);
+        if (next !== this[key]) {
+          this[key] = next;
+          changed = true;
+        }
       }
     }
 
@@ -254,8 +437,8 @@ export class RetroStore {
   }
 
   reset(scope = 'all') {
-    if (!['esvp', 'hhh', 'all'].includes(scope)) {
-      throw new ValidationError('Reset scope must be esvp, hhh, or all');
+    if (!['esvp', 'hhh', 'elephant', 'future', 'all'].includes(scope)) {
+      throw new ValidationError('Reset scope must be esvp, hhh, elephant, future, or all');
     }
     if (scope === 'esvp' || scope === 'all') {
       this.esvpVotes.clear();
@@ -266,6 +449,17 @@ export class RetroStore {
       this.hhhItems = [];
       this.hhhHidden = false;
       this.hhhRound++;
+    }
+    if (scope === 'elephant' || scope === 'all') {
+      this.elephantItems = [];
+      this.elephantHidden = false;
+      this.elephantRound++;
+    }
+    if (scope === 'future' || scope === 'all') {
+      this.futureItems = [];
+      this.futureGroups = [];
+      this.futureHidden = false;
+      this.futureRound++;
     }
     this.revision++;
     this._notify();

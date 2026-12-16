@@ -32,6 +32,8 @@
       <nav class="segmented" aria-label="Retrospective activities">
         <button id="tabEsvp" type="button" class="active">1. ESVP Check-In</button>
         <button id="tabHhh" type="button">2. HHH Board</button>
+        <button id="tabElephant" type="button">3. Elephant in the Room</button>
+        <button id="tabFuture" type="button">4. Remember the Future</button>
       </nav>
 
       <div class="actions-group">
@@ -243,6 +245,109 @@
           <div id="list-hypothesis" class="hhh-list"></div>
         </div>
       </div>
+    </section>
+
+    <!-- ELEPHANT IN THE ROOM ACTIVITY -->
+    <section id="elephantSection" class="hidden">
+      <div class="hhh-toolbar">
+        <div>
+          <h1 class="card-title" style="font-size:22px;">Elephant in the Room</h1>
+          <p class="card-subtitle">Catch the organizational blockers HHH might miss — 100% anonymous.</p>
+        </div>
+        <div class="actions-group">
+          <span id="elephantTotalPill" class="pill">0 responses</span>
+          <button id="sortElephantBtn" type="button" class="btn btn-sm">Sort: Newest</button>
+          <button id="toggleElephantHideBtn" type="button" class="btn btn-sm">Hide Cards</button>
+          <button id="exportMdElephantBtn" type="button" class="btn btn-sm">Export Markdown</button>
+          <button id="resetElephantBtn" type="button" class="btn btn-sm">Reset Elephant</button>
+        </div>
+      </div>
+
+      <div class="prompt-callout">
+        <h2>Prompt</h2>
+        <p>What is the big thing in the room everyone knows about, impacts the product, and nobody is talking about?</p>
+      </div>
+
+      <div id="elephantBlindBanner" class="blind-banner hidden">
+        <span><strong>Silent brainstorm mode:</strong> Responses are hidden while participants write so everyone can speak candidly.</span>
+        <button id="revealElephantInlineBtn" type="button" class="btn btn-primary btn-sm">Reveal All Responses</button>
+      </div>
+
+      <div class="card composer-card">
+        <form id="boardElephantForm" autocomplete="off">
+          <div class="composer-row">
+            <input
+              id="boardElephantInput"
+              class="text-input"
+              type="text"
+              maxlength="240"
+              placeholder="Name the elephant in the room (optional from board)…"
+            />
+            <button type="submit" class="btn btn-primary">Add Anonymously</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div id="elephantList" class="elephant-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REMEMBER THE FUTURE ACTIVITY -->
+    <section id="futureSection" class="hidden">
+      <div class="hhh-toolbar">
+        <div>
+          <h1 class="card-title" style="font-size:22px;">Remember the Future</h1>
+          <p class="card-subtitle">Write headlines from 6 months out, then upvote and group them into themes.</p>
+        </div>
+        <div class="actions-group">
+          <span id="futureTotalPill" class="pill">0 headlines</span>
+          <button id="sortFutureBtn" type="button" class="btn btn-sm">Sort: Top Voted</button>
+          <button id="toggleFutureHideBtn" type="button" class="btn btn-sm">Hide Cards</button>
+          <button id="exportMdFutureBtn" type="button" class="btn btn-sm">Export Markdown</button>
+          <button id="resetFutureBtn" type="button" class="btn btn-sm">Reset Future</button>
+        </div>
+      </div>
+
+      <div class="prompt-callout prompt-callout-future">
+        <h2>Prompt — 6 Months From Now</h2>
+        <p>Imagine it's 6 months in the future and we've nailed it. What headline describes our biggest win or breakthrough?</p>
+      </div>
+
+      <div id="futureBlindBanner" class="blind-banner hidden">
+        <span><strong>Silent brainstorm mode:</strong> Headlines are hidden until you reveal them for live upvoting &amp; grouping.</span>
+        <button id="revealFutureInlineBtn" type="button" class="btn btn-primary btn-sm">Reveal All Headlines</button>
+      </div>
+
+      <div class="card composer-card">
+        <form id="boardFutureForm" autocomplete="off">
+          <div class="composer-row">
+            <input
+              id="boardFutureInput"
+              class="text-input"
+              type="text"
+              maxlength="240"
+              placeholder="Add a headline from 6 months out (optional from board)…"
+            />
+            <button type="submit" class="btn btn-primary">Add Headline</button>
+          </div>
+        </form>
+      </div>
+
+      <form id="createGroupForm" class="future-group-bar" autocomplete="off">
+        <input
+          id="newGroupNameInput"
+          class="text-input"
+          type="text"
+          maxlength="60"
+          placeholder="New theme group name (e.g. Fast CI, Customer Love)…"
+        />
+        <button type="submit" class="btn">+ Add Theme Group</button>
+      </form>
+
+      <div id="futureGroupsGrid" class="future-groups-grid"></div>
     </section>
   </main>
 

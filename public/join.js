@@ -49,6 +49,8 @@
   // Local client-only tracking (never shared publicly)
   let myEsvp = safeReadJson('retro_my_esvp', { round: 0, choice: null });
   let myHhhMeta = safeReadJson('retro_my_hhh', { round: 0, ownIds: [], upvotedIds: [] });
+  let myElephantMeta = safeReadJson('retro_my_elephant', { round: 0, ownIds: [], upvotedIds: [] });
+  let myFutureMeta = safeReadJson('retro_my_future', { round: 0, ownIds: [], upvotedIds: [] });
 
   // DOM refs
   const joinSessionTitle = document.getElementById('joinSessionTitle');
@@ -56,8 +58,12 @@
   const connectionStatus = document.getElementById('connectionStatus');
   const tabEsvp = document.getElementById('tabEsvp');
   const tabHhh = document.getElementById('tabHhh');
+  const tabElephant = document.getElementById('tabElephant');
+  const tabFuture = document.getElementById('tabFuture');
   const esvpSection = document.getElementById('esvpSection');
   const hhhSection = document.getElementById('hhhSection');
+  const elephantSection = document.getElementById('elephantSection');
+  const futureSection = document.getElementById('futureSection');
 
   const esvpTotalPill = document.getElementById('esvpTotalPill');
   const esvpHiddenNotice = document.getElementById('esvpHiddenNotice');
@@ -70,6 +76,20 @@
   const charCounter = document.getElementById('charCounter');
   const hhhHiddenNotice = document.getElementById('hhhHiddenNotice');
   const filterChips = document.getElementById('filterChips');
+  const joinElephantForm = document.getElementById('joinElephantForm');
+  const joinElephantInput = document.getElementById('joinElephantInput');
+  const joinElephantSubmitBtn = document.getElementById('joinElephantSubmitBtn');
+  const elephantCharCounter = document.getElementById('elephantCharCounter');
+  const elephantHiddenNotice = document.getElementById('elephantHiddenNotice');
+  const elephantTotalPill = document.getElementById('elephantTotalPill');
+  const joinElephantList = document.getElementById('joinElephantList');
+
+  const joinFutureForm = document.getElementById('joinFutureForm');
+  const joinFutureInput = document.getElementById('joinFutureInput');
+  const joinFutureSubmitBtn = document.getElementById('joinFutureSubmitBtn');
+  const futureCharCounter = document.getElementById('futureCharCounter');
+  const futureHiddenNotice = document.getElementById('futureHiddenNotice');
+  const joinFutureGroups = document.getElementById('joinFutureGroups');
   const toastEl = document.getElementById('toast');
 
   function showToast(msg) {
@@ -87,6 +107,14 @@
     localStorage.setItem('retro_my_hhh', JSON.stringify(myHhhMeta));
   }
 
+  function saveMyElephantMeta() {
+    localStorage.setItem('retro_my_elephant', JSON.stringify(myElephantMeta));
+  }
+
+  function saveMyFutureMeta() {
+    localStorage.setItem('retro_my_future', JSON.stringify(myFutureMeta));
+  }
+
   async function apiPost(url, body, method = 'POST') {
     const res = await fetch(url, {
       method,
@@ -102,11 +130,15 @@
 
   function setVisibleTab(tab) {
     visibleTab = tab;
-    const isEsvp = tab === 'esvp';
-    tabEsvp.classList.toggle('active', isEsvp);
-    tabHhh.classList.toggle('active', !isEsvp);
-    esvpSection.classList.toggle('hidden', !isEsvp);
-    hhhSection.classList.toggle('hidden', isEsvp);
+    tabEsvp.classList.toggle('active', tab === 'esvp');
+    tabHhh.classList.toggle('active', tab === 'hhh');
+    tabElephant.classList.toggle('active', tab === 'elephant');
+    tabFuture.classList.toggle('active', tab === 'future');
+
+    esvpSection.classList.toggle('hidden', tab !== 'esvp');
+    hhhSection.classList.toggle('hidden', tab !== 'hhh');
+    elephantSection.classList.toggle('hidden', tab !== 'elephant');
+    futureSection.classList.toggle('hidden', tab !== 'future');
   }
 
   function renderEsvp(state) {
@@ -253,6 +285,187 @@
     }
   }
 
+  function renderInteractiveCard(item, { meta, saveMeta, apiBase, deleteToast }) {
+    const card = document.createElement('div');
+    card.className = 'hhh-item';
+
+    const p = document.createElement('p');
+    p.className = 'hhh-item-text';
+    p.textContent = item.text;
+
+    const actions = document.createElement('div');
+    actions.className = 'hhh-item-actions';
+
+    const isUpvoted = meta.upvotedIds.includes(item.id);
+    const upvoteBtn = document.createElement('button');
+    upvoteBtn.type = 'button';
+    upvoteBtn.className = `upvote-btn${isUpvoted ? ' upvoted' : ''}`;
+    upvoteBtn.title = 'Upvote';
+    upvoteBtn.textContent = `▲ ${item.voteCount}`;
+    upvoteBtn.addEventListener('click', async () => {
+      try {
+        const res = await apiPost(`${apiBase}/${encodeURIComponent(item.id)}/upvote`, {
+          voterId,
+        });
+        if (res.upvoted) {
+          if (!meta.upvotedIds.includes(item.id)) meta.upvotedIds.push(item.id);
+        } else {
+          meta.upvotedIds = meta.upvotedIds.filter((id) => id !== item.id);
+        }
+        saveMeta();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+    actions.appendChild(upvoteBtn);
+
+    if (meta.ownIds.includes(item.id)) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'delete-btn';
+      delBtn.title = 'Delete your submission';
+      delBtn.setAttribute('aria-label', 'Delete your submission');
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', async () => {
+        try {
+          await apiPost(`${apiBase}/${encodeURIComponent(item.id)}`, { voterId }, 'DELETE');
+          meta.ownIds = meta.ownIds.filter((id) => id !== item.id);
+          saveMeta();
+          showToast(deleteToast);
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+      actions.appendChild(delBtn);
+    }
+
+    card.appendChild(p);
+    card.appendChild(actions);
+    return card;
+  }
+
+  function renderElephant(state) {
+    const { round, total, hidden, items } = state.elephant;
+
+    if (myElephantMeta.round !== round) {
+      myElephantMeta = { round, ownIds: [], upvotedIds: [] };
+      saveMyElephantMeta();
+    }
+
+    elephantTotalPill.textContent = `${total} ${total === 1 ? 'response' : 'responses'}`;
+    elephantHiddenNotice.classList.toggle('hidden', !hidden);
+    joinElephantList.textContent = '';
+
+    if (hidden) {
+      const div = document.createElement('div');
+      div.className = 'empty-state';
+      div.textContent =
+        total === 0
+          ? 'No responses submitted yet.'
+          : `${total} anonymous ${total === 1 ? 'response' : 'responses'} submitted (hidden until reveal).`;
+      joinElephantList.appendChild(div);
+      return;
+    }
+
+    if (items.length === 0) {
+      const div = document.createElement('div');
+      div.className = 'empty-state';
+      div.textContent = 'No responses yet — share candidly above.';
+      joinElephantList.appendChild(div);
+      return;
+    }
+
+    const sorted = [...items].sort((a, b) => b.voteCount - a.voteCount || b.createdAt - a.createdAt);
+    for (const item of sorted) {
+      joinElephantList.appendChild(
+        renderInteractiveCard(item, {
+          meta: myElephantMeta,
+          saveMeta: saveMyElephantMeta,
+          apiBase: '/api/elephant/items',
+          deleteToast: 'Response removed',
+        })
+      );
+    }
+  }
+
+  function renderFuture(state) {
+    const { round, total, hidden, groups, items } = state.future;
+
+    if (myFutureMeta.round !== round) {
+      myFutureMeta = { round, ownIds: [], upvotedIds: [] };
+      saveMyFutureMeta();
+    }
+
+    futureHiddenNotice.classList.toggle('hidden', !hidden);
+    joinFutureGroups.textContent = '';
+
+    if (hidden) {
+      const div = document.createElement('div');
+      div.className = 'empty-state';
+      div.textContent =
+        total === 0
+          ? 'No headlines submitted yet.'
+          : `${total} anonymous ${total === 1 ? 'headline' : 'headlines'} submitted (hidden until reveal).`;
+      joinFutureGroups.appendChild(div);
+      return;
+    }
+
+    const buckets = [
+      ...groups.map((g) => ({ id: g.id, name: g.name, isUngrouped: false })),
+      { id: null, name: groups.length > 0 ? 'Ungrouped Headlines' : 'Headlines (6 Months Out)', isUngrouped: true },
+    ];
+
+    for (const bucket of buckets) {
+      const bucketItems = items
+        .filter((i) => (bucket.id === null ? !i.groupId : i.groupId === bucket.id))
+        .sort((a, b) => b.voteCount - a.voteCount || b.createdAt - a.createdAt);
+
+      if (bucket.isUngrouped && groups.length > 0 && bucketItems.length === 0) {
+        continue;
+      }
+
+      const col = document.createElement('div');
+      col.className = 'future-group-card';
+
+      const head = document.createElement('div');
+      head.className = `future-group-head${bucket.isUngrouped && groups.length > 0 ? ' ungrouped' : ''}`;
+      const headLeft = document.createElement('div');
+      const title = document.createElement('h2');
+      title.className = 'future-group-title';
+      title.textContent = bucket.name;
+      headLeft.appendChild(title);
+      const countBadge = document.createElement('span');
+      countBadge.className = 'pill';
+      countBadge.textContent = `${bucketItems.length}`;
+      head.appendChild(headLeft);
+      head.appendChild(countBadge);
+
+      const list = document.createElement('div');
+      list.className = 'hhh-list';
+      if (bucketItems.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No headlines yet — write one from 6 months out above!';
+        list.appendChild(empty);
+      } else {
+        for (const item of bucketItems) {
+          list.appendChild(
+            renderInteractiveCard(item, {
+              meta: myFutureMeta,
+              saveMeta: saveMyFutureMeta,
+              apiBase: '/api/future/items',
+              deleteToast: 'Headline removed',
+            })
+          );
+        }
+      }
+
+      col.appendChild(head);
+      col.appendChild(list);
+      joinFutureGroups.appendChild(col);
+    }
+  }
+
   function render(state) {
     currentState = state;
     joinSessionTitle.textContent = state.sessionTitle;
@@ -260,28 +473,36 @@
     liveDot.classList.remove('offline');
     connectionStatus.textContent = 'Connected';
 
+    const activityLabels = {
+      esvp: 'Switched to ESVP Poll',
+      hhh: 'Switched to HHH One-Liners',
+      elephant: 'Switched to Elephant in the Room',
+      future: 'Switched to Remember the Future',
+    };
+
     // Follow facilitator when they switch activities on the board
     if (lastServerActivity === null) {
       const urlActivity = new URLSearchParams(window.location.search).get('activity');
-      setVisibleTab(urlActivity === 'esvp' || urlActivity === 'hhh' ? urlActivity : state.activeActivity);
+      const validUrl = ['esvp', 'hhh', 'elephant', 'future'].includes(urlActivity);
+      setVisibleTab(validUrl ? urlActivity : state.activeActivity);
       lastServerActivity = state.activeActivity;
     } else if (state.activeActivity !== lastServerActivity) {
       lastServerActivity = state.activeActivity;
       setVisibleTab(state.activeActivity);
-      showToast(
-        state.activeActivity === 'hhh'
-          ? 'Switched to HHH One-Liners'
-          : 'Switched to ESVP Poll'
-      );
+      showToast(activityLabels[state.activeActivity] || 'Activity updated');
     }
 
     renderEsvp(state);
     renderHhh(state);
+    renderElephant(state);
+    renderFuture(state);
   }
 
   // Event listeners
   tabEsvp.addEventListener('click', () => setVisibleTab('esvp'));
   tabHhh.addEventListener('click', () => setVisibleTab('hhh'));
+  tabElephant.addEventListener('click', () => setVisibleTab('elephant'));
+  tabFuture.addEventListener('click', () => setVisibleTab('future'));
 
   esvpOptions.addEventListener('click', async (e) => {
     const btn = e.target.closest('.esvp-vote-btn');
@@ -347,6 +568,58 @@
       chip.classList.toggle('active', chip === btn);
     }
     if (currentState) renderHhh(currentState);
+  });
+
+  joinElephantInput.addEventListener('input', () => {
+    elephantCharCounter.textContent = `${joinElephantInput.value.length} / 240`;
+  });
+
+  joinElephantForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = joinElephantInput.value.trim();
+    if (!text) return;
+    joinElephantSubmitBtn.disabled = true;
+    try {
+      const created = await apiPost('/api/elephant/items', { voterId, text });
+      if (!myElephantMeta.ownIds.includes(created.id)) {
+        myElephantMeta.ownIds.push(created.id);
+        saveMyElephantMeta();
+      }
+      joinElephantInput.value = '';
+      elephantCharCounter.textContent = '0 / 240';
+      showToast('Submitted anonymously!');
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      joinElephantSubmitBtn.disabled = false;
+      joinElephantInput.focus();
+    }
+  });
+
+  joinFutureInput.addEventListener('input', () => {
+    futureCharCounter.textContent = `${joinFutureInput.value.length} / 240`;
+  });
+
+  joinFutureForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = joinFutureInput.value.trim();
+    if (!text) return;
+    joinFutureSubmitBtn.disabled = true;
+    try {
+      const created = await apiPost('/api/future/items', { voterId, text });
+      if (!myFutureMeta.ownIds.includes(created.id)) {
+        myFutureMeta.ownIds.push(created.id);
+        saveMyFutureMeta();
+      }
+      joinFutureInput.value = '';
+      futureCharCounter.textContent = '0 / 240';
+      showToast('Headline posted anonymously!');
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      joinFutureSubmitBtn.disabled = false;
+      joinFutureInput.focus();
+    }
   });
 
   // Live SSE updates

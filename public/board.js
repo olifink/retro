@@ -4,6 +4,8 @@
 
   let currentState = null;
   let sortMode = 'newest'; // 'newest' | 'votes'
+  let elephantSortMode = 'newest'; // 'newest' | 'votes'
+  let futureSortMode = 'votes'; // 'newest' | 'votes'
   let selectedCategory = 'helped';
   let customBaseUrl = localStorage.getItem('retro_custom_base_url') || '';
   let toastTimer = null;
@@ -37,8 +39,12 @@
   const connectionStatus = document.getElementById('connectionStatus');
   const tabEsvp = document.getElementById('tabEsvp');
   const tabHhh = document.getElementById('tabHhh');
+  const tabElephant = document.getElementById('tabElephant');
+  const tabFuture = document.getElementById('tabFuture');
   const esvpSection = document.getElementById('esvpSection');
   const hhhSection = document.getElementById('hhhSection');
+  const elephantSection = document.getElementById('elephantSection');
+  const futureSection = document.getElementById('futureSection');
 
   const esvpTotalPill = document.getElementById('esvpTotalPill');
   const toggleEsvpHideBtn = document.getElementById('toggleEsvpHideBtn');
@@ -71,6 +77,30 @@
   const boardHhhForm = document.getElementById('boardHhhForm');
   const boardCategoryPills = document.getElementById('boardCategoryPills');
   const boardHhhInput = document.getElementById('boardHhhInput');
+
+  const elephantTotalPill = document.getElementById('elephantTotalPill');
+  const sortElephantBtn = document.getElementById('sortElephantBtn');
+  const toggleElephantHideBtn = document.getElementById('toggleElephantHideBtn');
+  const elephantBlindBanner = document.getElementById('elephantBlindBanner');
+  const revealElephantInlineBtn = document.getElementById('revealElephantInlineBtn');
+  const exportMdElephantBtn = document.getElementById('exportMdElephantBtn');
+  const resetElephantBtn = document.getElementById('resetElephantBtn');
+  const boardElephantForm = document.getElementById('boardElephantForm');
+  const boardElephantInput = document.getElementById('boardElephantInput');
+  const elephantList = document.getElementById('elephantList');
+
+  const futureTotalPill = document.getElementById('futureTotalPill');
+  const sortFutureBtn = document.getElementById('sortFutureBtn');
+  const toggleFutureHideBtn = document.getElementById('toggleFutureHideBtn');
+  const futureBlindBanner = document.getElementById('futureBlindBanner');
+  const revealFutureInlineBtn = document.getElementById('revealFutureInlineBtn');
+  const exportMdFutureBtn = document.getElementById('exportMdFutureBtn');
+  const resetFutureBtn = document.getElementById('resetFutureBtn');
+  const boardFutureForm = document.getElementById('boardFutureForm');
+  const boardFutureInput = document.getElementById('boardFutureInput');
+  const createGroupForm = document.getElementById('createGroupForm');
+  const newGroupNameInput = document.getElementById('newGroupNameInput');
+  const futureGroupsGrid = document.getElementById('futureGroupsGrid');
 
   const toastEl = document.getElementById('toast');
 
@@ -245,6 +275,294 @@
     }
   }
 
+  function renderElephant(state) {
+    const { total, hidden, items } = state.elephant;
+    elephantTotalPill.textContent = `${total} ${total === 1 ? 'response' : 'responses'}`;
+    toggleElephantHideBtn.textContent = hidden ? 'Reveal Cards' : 'Hide Cards';
+    elephantBlindBanner.classList.toggle('hidden', !hidden);
+    elephantList.textContent = '';
+
+    if (hidden) {
+      const div = document.createElement('div');
+      div.className = 'empty-state';
+      div.style.gridColumn = '1 / -1';
+      div.textContent =
+        total === 0
+          ? 'No responses submitted yet.'
+          : `${total} anonymous ${total === 1 ? 'response' : 'responses'} waiting to be revealed.`;
+      elephantList.appendChild(div);
+      return;
+    }
+
+    const sorted = [...items];
+    if (elephantSortMode === 'votes') {
+      sorted.sort((a, b) => b.voteCount - a.voteCount || b.createdAt - a.createdAt);
+    } else {
+      sorted.sort((a, b) => b.createdAt - a.createdAt);
+    }
+
+    if (sorted.length === 0) {
+      const div = document.createElement('div');
+      div.className = 'empty-state';
+      div.style.gridColumn = '1 / -1';
+      div.textContent = 'No responses yet. Participants can share candidly via the QR link.';
+      elephantList.appendChild(div);
+      return;
+    }
+
+    for (const item of sorted) {
+      const card = document.createElement('div');
+      card.className = 'hhh-item';
+
+      const p = document.createElement('p');
+      p.className = 'hhh-item-text';
+      p.textContent = item.text;
+
+      const actions = document.createElement('div');
+      actions.className = 'hhh-item-actions';
+
+      const upvoteBtn = document.createElement('button');
+      upvoteBtn.type = 'button';
+      upvoteBtn.className = 'upvote-btn';
+      upvoteBtn.title = 'Upvote this response';
+      upvoteBtn.textContent = `▲ ${item.voteCount}`;
+      upvoteBtn.addEventListener('click', async () => {
+        try {
+          await apiPost(`/api/elephant/items/${encodeURIComponent(item.id)}/upvote`, { voterId });
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'delete-btn';
+      delBtn.title = 'Remove response';
+      delBtn.setAttribute('aria-label', 'Remove response');
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', async () => {
+        try {
+          await apiPost(
+            `/api/elephant/items/${encodeURIComponent(item.id)}`,
+            { facilitator: true },
+            'DELETE'
+          );
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      actions.appendChild(upvoteBtn);
+      actions.appendChild(delBtn);
+      card.appendChild(p);
+      card.appendChild(actions);
+      elephantList.appendChild(card);
+    }
+  }
+
+  function renderFuture(state) {
+    const { total, hidden, groups, items } = state.future;
+    futureTotalPill.textContent = `${total} ${total === 1 ? 'headline' : 'headlines'}`;
+    toggleFutureHideBtn.textContent = hidden ? 'Reveal Cards' : 'Hide Cards';
+    futureBlindBanner.classList.toggle('hidden', !hidden);
+    futureGroupsGrid.textContent = '';
+
+    if (hidden) {
+      const card = document.createElement('div');
+      card.className = 'empty-state';
+      card.style.gridColumn = '1 / -1';
+      card.textContent =
+        total === 0
+          ? 'No headlines submitted yet.'
+          : `${total} anonymous ${total === 1 ? 'headline' : 'headlines'} waiting to be revealed for upvoting & grouping.`;
+      futureGroupsGrid.appendChild(card);
+      return;
+    }
+
+    const sortItems = (list) => {
+      const copy = [...list];
+      if (futureSortMode === 'votes') {
+        copy.sort((a, b) => b.voteCount - a.voteCount || b.createdAt - a.createdAt);
+      } else {
+        copy.sort((a, b) => b.createdAt - a.createdAt);
+      }
+      return copy;
+    };
+
+    const buckets = [
+      ...groups.map((g) => ({ id: g.id, name: g.name, isUngrouped: false })),
+      { id: null, name: 'Ungrouped Headlines', isUngrouped: true },
+    ];
+
+    for (const bucket of buckets) {
+      const bucketItems = sortItems(
+        items.filter((i) => (bucket.id === null ? !i.groupId : i.groupId === bucket.id))
+      );
+
+      // Hide Ungrouped bucket only if there are groups AND no ungrouped items
+      if (bucket.isUngrouped && groups.length > 0 && bucketItems.length === 0) {
+        continue;
+      }
+
+      const totalVotes = bucketItems.reduce((sum, i) => sum + i.voteCount, 0);
+
+      const col = document.createElement('div');
+      col.className = 'future-group-card';
+
+      const head = document.createElement('div');
+      head.className = `future-group-head${bucket.isUngrouped ? ' ungrouped' : ''}`;
+
+      const headLeft = document.createElement('div');
+      const title = document.createElement('h2');
+      title.className = 'future-group-title';
+      title.textContent = bucket.name;
+      const meta = document.createElement('div');
+      meta.className = 'future-group-meta';
+      meta.textContent = `${bucketItems.length} ${bucketItems.length === 1 ? 'headline' : 'headlines'} · ${totalVotes} ${totalVotes === 1 ? 'vote' : 'votes'}`;
+      headLeft.appendChild(title);
+      headLeft.appendChild(meta);
+      head.appendChild(headLeft);
+
+      if (!bucket.isUngrouped) {
+        const groupActions = document.createElement('div');
+        groupActions.className = 'actions-group';
+
+        const renameBtn = document.createElement('button');
+        renameBtn.type = 'button';
+        renameBtn.className = 'btn btn-ghost btn-sm';
+        renameBtn.textContent = 'Rename';
+        renameBtn.addEventListener('click', async () => {
+          const nextName = prompt('Rename theme group:', bucket.name);
+          if (!nextName || !nextName.trim()) return;
+          try {
+            await apiPost(`/api/future/groups/${encodeURIComponent(bucket.id)}`, { name: nextName.trim() }, 'PATCH');
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+
+        const delGroupBtn = document.createElement('button');
+        delGroupBtn.type = 'button';
+        delGroupBtn.className = 'delete-btn';
+        delGroupBtn.title = 'Delete group (headlines move to Ungrouped)';
+        delGroupBtn.textContent = '×';
+        delGroupBtn.addEventListener('click', async () => {
+          try {
+            await apiPost(`/api/future/groups/${encodeURIComponent(bucket.id)}`, {}, 'DELETE');
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+
+        groupActions.appendChild(renameBtn);
+        groupActions.appendChild(delGroupBtn);
+        head.appendChild(groupActions);
+      }
+
+      const list = document.createElement('div');
+      list.className = 'hhh-list';
+
+      if (bucketItems.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = bucket.isUngrouped
+          ? 'No headlines yet. Participants can add headlines from 6 months out via the QR link.'
+          : 'No headlines in this group yet. Use the dropdown on any headline to move it here.';
+        list.appendChild(empty);
+      } else {
+        for (const item of bucketItems) {
+          const card = document.createElement('div');
+          card.className = 'hhh-item';
+
+          const stack = document.createElement('div');
+          stack.className = 'future-item-stack';
+
+          const p = document.createElement('p');
+          p.className = 'hhh-item-text';
+          p.textContent = item.text;
+
+          const footer = document.createElement('div');
+          footer.className = 'future-item-footer';
+
+          const select = document.createElement('select');
+          select.className = 'group-select';
+          select.setAttribute('aria-label', 'Assign theme group');
+          const ungroupedOpt = document.createElement('option');
+          ungroupedOpt.value = '';
+          ungroupedOpt.textContent = 'Ungrouped';
+          ungroupedOpt.selected = !item.groupId;
+          select.appendChild(ungroupedOpt);
+
+          for (const g of groups) {
+            const opt = document.createElement('option');
+            opt.value = g.id;
+            opt.textContent = g.name;
+            opt.selected = item.groupId === g.id;
+            select.appendChild(opt);
+          }
+          select.addEventListener('change', async () => {
+            try {
+              await apiPost(`/api/future/items/${encodeURIComponent(item.id)}/group`, {
+                groupId: select.value || null,
+              });
+            } catch (err) {
+              showToast(err.message);
+            }
+          });
+
+          const actions = document.createElement('div');
+          actions.className = 'hhh-item-actions';
+
+          const upvoteBtn = document.createElement('button');
+          upvoteBtn.type = 'button';
+          upvoteBtn.className = 'upvote-btn';
+          upvoteBtn.title = 'Upvote this headline';
+          upvoteBtn.textContent = `▲ ${item.voteCount}`;
+          upvoteBtn.addEventListener('click', async () => {
+            try {
+              await apiPost(`/api/future/items/${encodeURIComponent(item.id)}/upvote`, { voterId });
+            } catch (err) {
+              showToast(err.message);
+            }
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'delete-btn';
+          delBtn.title = 'Remove headline';
+          delBtn.setAttribute('aria-label', 'Remove headline');
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', async () => {
+            try {
+              await apiPost(
+                `/api/future/items/${encodeURIComponent(item.id)}`,
+                { facilitator: true },
+                'DELETE'
+              );
+            } catch (err) {
+              showToast(err.message);
+            }
+          });
+
+          actions.appendChild(upvoteBtn);
+          actions.appendChild(delBtn);
+
+          footer.appendChild(select);
+          footer.appendChild(actions);
+
+          stack.appendChild(p);
+          stack.appendChild(footer);
+          card.appendChild(stack);
+          list.appendChild(card);
+        }
+      }
+
+      col.appendChild(head);
+      col.appendChild(list);
+      futureGroupsGrid.appendChild(col);
+    }
+  }
+
   function render(state) {
     currentState = state;
 
@@ -254,23 +572,30 @@
     document.title = `${state.sessionTitle} — Retro Board`;
 
     const clients = state.connectedClients || 0;
-    connectionStatus.textContent = `Live · ${clients} ${clients === 1 ? 'connected' : 'connected'}`;
+    connectionStatus.textContent = `Live · ${clients} connected`;
     liveDot.classList.remove('offline');
 
-    const isEsvp = state.activeActivity === 'esvp';
-    tabEsvp.classList.toggle('active', isEsvp);
-    tabHhh.classList.toggle('active', !isEsvp);
-    esvpSection.classList.toggle('hidden', !isEsvp);
-    hhhSection.classList.toggle('hidden', isEsvp);
+    const activity = state.activeActivity;
+    tabEsvp.classList.toggle('active', activity === 'esvp');
+    tabHhh.classList.toggle('active', activity === 'hhh');
+    tabElephant.classList.toggle('active', activity === 'elephant');
+    tabFuture.classList.toggle('active', activity === 'future');
+
+    esvpSection.classList.toggle('hidden', activity !== 'esvp');
+    hhhSection.classList.toggle('hidden', activity !== 'hhh');
+    elephantSection.classList.toggle('hidden', activity !== 'elephant');
+    futureSection.classList.toggle('hidden', activity !== 'future');
 
     updateQrDisplay();
     renderEsvp(state);
     renderHhh(state);
+    renderElephant(state);
+    renderFuture(state);
   }
 
   function exportMarkdown() {
     if (!currentState) return;
-    const { sessionTitle, esvp, hhh } = currentState;
+    const { sessionTitle, esvp, hhh, elephant, future } = currentState;
     const lines = [`# ${sessionTitle}`, ''];
 
     lines.push('## ESVP Check-In');
@@ -302,6 +627,46 @@
         for (const item of items) {
           const votesSuffix = item.voteCount > 0 ? ` (+${item.voteCount})` : '';
           lines.push(`- ${item.text}${votesSuffix}`);
+        }
+      }
+    }
+
+    lines.push('', '## Elephant in the Room');
+    if (elephant.hidden) {
+      lines.push(`- ${elephant.total} responses (currently hidden)`);
+    } else {
+      const eItems = [...elephant.items].sort((a, b) => b.voteCount - a.voteCount || b.createdAt - a.createdAt);
+      if (eItems.length === 0) {
+        lines.push('- *(none)*');
+      } else {
+        for (const item of eItems) {
+          const votesSuffix = item.voteCount > 0 ? ` (+${item.voteCount})` : '';
+          lines.push(`- ${item.text}${votesSuffix}`);
+        }
+      }
+    }
+
+    lines.push('', '## Remember the Future (6 Months Out)');
+    if (future.hidden) {
+      lines.push(`- ${future.total} headlines (currently hidden)`);
+    } else {
+      const fBuckets = [
+        ...future.groups.map((g) => ({ id: g.id, name: g.name })),
+        { id: null, name: 'Ungrouped' },
+      ];
+      for (const b of fBuckets) {
+        const bItems = future.items
+          .filter((i) => (b.id === null ? !i.groupId : i.groupId === b.id))
+          .sort((a, b2) => b2.voteCount - a.voteCount || b2.createdAt - a.createdAt);
+        if (bItems.length === 0 && b.id === null && future.groups.length > 0) continue;
+        lines.push('', `### ${b.name}`);
+        if (bItems.length === 0) {
+          lines.push('- *(none)*');
+        } else {
+          for (const item of bItems) {
+            const votesSuffix = item.voteCount > 0 ? ` (+${item.voteCount})` : '';
+            lines.push(`- ${item.text}${votesSuffix}`);
+          }
         }
       }
     }
@@ -346,6 +711,14 @@
     apiPost('/api/session/config', { activeActivity: 'hhh' }).catch((e) => showToast(e.message));
   });
 
+  tabElephant.addEventListener('click', () => {
+    apiPost('/api/session/config', { activeActivity: 'elephant' }).catch((e) => showToast(e.message));
+  });
+
+  tabFuture.addEventListener('click', () => {
+    apiPost('/api/session/config', { activeActivity: 'future' }).catch((e) => showToast(e.message));
+  });
+
   toggleEsvpHideBtn.addEventListener('click', () => {
     if (!currentState) return;
     apiPost('/api/session/config', { esvpHidden: !currentState.esvp.hidden }).catch((e) =>
@@ -375,6 +748,101 @@
   });
 
   exportMdBtn.addEventListener('click', exportMarkdown);
+  exportMdElephantBtn.addEventListener('click', exportMarkdown);
+  exportMdFutureBtn.addEventListener('click', exportMarkdown);
+
+  toggleElephantHideBtn.addEventListener('click', () => {
+    if (!currentState) return;
+    apiPost('/api/session/config', { elephantHidden: !currentState.elephant.hidden }).catch((e) =>
+      showToast(e.message)
+    );
+  });
+
+  revealElephantInlineBtn.addEventListener('click', () => {
+    apiPost('/api/session/config', { elephantHidden: false }).catch((e) => showToast(e.message));
+  });
+
+  sortElephantBtn.addEventListener('click', () => {
+    elephantSortMode = elephantSortMode === 'newest' ? 'votes' : 'newest';
+    sortElephantBtn.textContent = elephantSortMode === 'newest' ? 'Sort: Newest' : 'Sort: Top Voted';
+    if (currentState) renderElephant(currentState);
+  });
+
+  resetElephantBtn.addEventListener('click', async () => {
+    if (!confirm('Clear all Elephant in the Room responses?')) return;
+    try {
+      await apiPost('/api/session/reset', { scope: 'elephant' });
+      showToast('Elephant in the Room cleared');
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  boardElephantForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = boardElephantInput.value.trim();
+    if (!text) return;
+    try {
+      await apiPost('/api/elephant/items', { voterId, text });
+      boardElephantInput.value = '';
+      showToast('Added response');
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  toggleFutureHideBtn.addEventListener('click', () => {
+    if (!currentState) return;
+    apiPost('/api/session/config', { futureHidden: !currentState.future.hidden }).catch((e) =>
+      showToast(e.message)
+    );
+  });
+
+  revealFutureInlineBtn.addEventListener('click', () => {
+    apiPost('/api/session/config', { futureHidden: false }).catch((e) => showToast(e.message));
+  });
+
+  sortFutureBtn.addEventListener('click', () => {
+    futureSortMode = futureSortMode === 'newest' ? 'votes' : 'newest';
+    sortFutureBtn.textContent = futureSortMode === 'newest' ? 'Sort: Newest' : 'Sort: Top Voted';
+    if (currentState) renderFuture(currentState);
+  });
+
+  resetFutureBtn.addEventListener('click', async () => {
+    if (!confirm('Clear all Remember the Future headlines and groups?')) return;
+    try {
+      await apiPost('/api/session/reset', { scope: 'future' });
+      showToast('Remember the Future cleared');
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  boardFutureForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = boardFutureInput.value.trim();
+    if (!text) return;
+    try {
+      await apiPost('/api/future/items', { voterId, text });
+      boardFutureInput.value = '';
+      showToast('Added headline');
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  createGroupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = newGroupNameInput.value.trim();
+    if (!name) return;
+    try {
+      await apiPost('/api/future/groups', { name });
+      newGroupNameInput.value = '';
+      showToast(`Created theme group "${name}"`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
 
   resetEsvpBtn.addEventListener('click', async () => {
     if (!confirm('Reset all ESVP votes and start a fresh check-in round?')) return;

@@ -192,6 +192,81 @@ export function createRetroServer({ publicUrl = process.env.PUBLIC_URL || '' } =
         return sendJson(res, 200, result);
       }
 
+      // Elephant in the Room: submit, upvote, delete
+      if (method === 'POST' && pathname === '/api/elephant/items') {
+        const body = await readJsonBody(req);
+        const item = store.addElephantItem(body.voterId, body.text);
+        return sendJson(res, 201, item);
+      }
+
+      const elephantUpvoteMatch = pathname.match(/^\/api\/elephant\/items\/([^/]+)\/upvote$/);
+      if (method === 'POST' && elephantUpvoteMatch) {
+        const body = await readJsonBody(req);
+        const result = store.toggleElephantUpvote(decodeURIComponent(elephantUpvoteMatch[1]), body.voterId);
+        return sendJson(res, 200, result);
+      }
+
+      const elephantItemMatch = pathname.match(/^\/api\/elephant\/items\/([^/]+)$/);
+      if (method === 'DELETE' && elephantItemMatch) {
+        const body = await readJsonBody(req);
+        const result = store.deleteElephantItem(decodeURIComponent(elephantItemMatch[1]), {
+          voterId: body.voterId || null,
+          facilitator: Boolean(body.facilitator),
+        });
+        return sendJson(res, 200, result);
+      }
+
+      // Remember the Future: headlines, upvoting, and theme grouping
+      if (method === 'POST' && pathname === '/api/future/items') {
+        const body = await readJsonBody(req);
+        const item = store.addFutureItem(body.voterId, body.text);
+        return sendJson(res, 201, item);
+      }
+
+      const futureUpvoteMatch = pathname.match(/^\/api\/future\/items\/([^/]+)\/upvote$/);
+      if (method === 'POST' && futureUpvoteMatch) {
+        const body = await readJsonBody(req);
+        const result = store.toggleFutureUpvote(decodeURIComponent(futureUpvoteMatch[1]), body.voterId);
+        return sendJson(res, 200, result);
+      }
+
+      const futureAssignGroupMatch = pathname.match(/^\/api\/future\/items\/([^/]+)\/group$/);
+      if (method === 'POST' && futureAssignGroupMatch) {
+        const body = await readJsonBody(req);
+        const result = store.assignFutureItemGroup(
+          decodeURIComponent(futureAssignGroupMatch[1]),
+          body.groupId ?? null
+        );
+        return sendJson(res, 200, result);
+      }
+
+      const futureItemMatch = pathname.match(/^\/api\/future\/items\/([^/]+)$/);
+      if (method === 'DELETE' && futureItemMatch) {
+        const body = await readJsonBody(req);
+        const result = store.deleteFutureItem(decodeURIComponent(futureItemMatch[1]), {
+          voterId: body.voterId || null,
+          facilitator: Boolean(body.facilitator),
+        });
+        return sendJson(res, 200, result);
+      }
+
+      if (method === 'POST' && pathname === '/api/future/groups') {
+        const body = await readJsonBody(req);
+        const group = store.createFutureGroup(body.name);
+        return sendJson(res, 201, group);
+      }
+
+      const futureGroupMatch = pathname.match(/^\/api\/future\/groups\/([^/]+)$/);
+      if (method === 'PATCH' && futureGroupMatch) {
+        const body = await readJsonBody(req);
+        const group = store.renameFutureGroup(decodeURIComponent(futureGroupMatch[1]), body.name);
+        return sendJson(res, 200, group);
+      }
+      if (method === 'DELETE' && futureGroupMatch) {
+        const result = store.deleteFutureGroup(decodeURIComponent(futureGroupMatch[1]));
+        return sendJson(res, 200, result);
+      }
+
       // Session configuration (activity switch, blind mode, title)
       if (method === 'POST' && pathname === '/api/session/config') {
         const body = await readJsonBody(req);

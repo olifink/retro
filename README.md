@@ -12,7 +12,12 @@ A lightweight, zero-dependency, RAM-only Docker web app for running anonymous ag
 - **HHH (Helped, Hindered, Hypothesis) Board**:
   - Participants submit anonymous one-liners into **Helped**, **Hindered**, or **Hypothesis**.
   - Live grouped view on both the facilitator board (`/`) and participant devices (`/join`), with anonymous upvoting (`▲`), sorting, optional **Hide Cards** silent-brainstorm mode, and **Export Markdown**.
-- **Facilitator Sync**: Switching between ESVP and HHH on the facilitator board automatically brings participants along to the active activity (while still allowing them to switch tabs manually).
+- **Elephant in the Room**:
+  - A single, high-impact anonymous prompt (*"What is the big thing in the room everyone knows about, impacts the product, and nobody is talking about?"*) to catch organizational blockers HHH might miss.
+  - Supports silent-brainstorm blind mode (**Hide Cards**), live upvoting (`▲`), sorting, and Markdown export.
+- **Remember the Future**:
+  - Participants anonymously submit headlines from 6 months out, followed by live upvoting (`▲`) and theme grouping (create/rename/delete theme groups and organize headlines live).
+- **Facilitator Sync**: Switching between ESVP, HHH, Elephant in the Room, and Remember the Future on the facilitator board automatically brings participants along to the active activity (while still allowing them to switch tabs manually).
 
 ## Quick Start with Docker
 

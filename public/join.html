@@ -26,8 +26,10 @@
   <main class="container-narrow">
     <div style="display:flex;justify-content:center;margin-bottom:18px;">
       <nav class="segmented" aria-label="Activities" style="width:100%;">
-        <button id="tabEsvp" type="button" class="active" style="flex:1;justify-content:center;">ESVP Poll</button>
-        <button id="tabHhh" type="button" style="flex:1;justify-content:center;">HHH One-Liners</button>
+        <button id="tabEsvp" type="button" class="active" style="flex:1;justify-content:center;">ESVP</button>
+        <button id="tabHhh" type="button" style="flex:1;justify-content:center;">HHH</button>
+        <button id="tabElephant" type="button" style="flex:1;justify-content:center;">Elephant</button>
+        <button id="tabFuture" type="button" style="flex:1;justify-content:center;">Future</button>
       </nav>
     </div>
 
@@ -202,6 +204,83 @@
           <div id="list-hypothesis" class="hhh-list"></div>
         </div>
       </div>
+    </section>
+
+    <!-- PARTICIPANT ELEPHANT IN THE ROOM -->
+    <section id="elephantSection" class="hidden">
+      <div class="prompt-callout">
+        <h2>Elephant in the Room</h2>
+        <p>What is the big thing in the room everyone knows about, impacts the product, and nobody is talking about?</p>
+      </div>
+
+      <div class="card composer-card">
+        <form id="joinElephantForm" autocomplete="off">
+          <div class="composer-row">
+            <input
+              id="joinElephantInput"
+              class="text-input"
+              type="text"
+              maxlength="240"
+              placeholder="Name the elephant in the room anonymously…"
+              required
+            />
+            <button id="joinElephantSubmitBtn" type="submit" class="btn btn-primary">Post</button>
+          </div>
+          <div class="composer-meta">
+            <span>Posted anonymously · press Enter to submit</span>
+            <span id="elephantCharCounter">0 / 240</span>
+          </div>
+        </form>
+      </div>
+
+      <div id="elephantHiddenNotice" class="blind-banner hidden">
+        <span>Responses are hidden during silent brainstorm. Keep submitting — everything will appear once revealed!</span>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" style="font-size:16px;">Shared Responses</h2>
+            <p class="card-subtitle">Upvote the ones that resonate most</p>
+          </div>
+          <span id="elephantTotalPill" class="pill">0 responses</span>
+        </div>
+        <div id="joinElephantList" class="hhh-list"></div>
+      </div>
+    </section>
+
+    <!-- PARTICIPANT REMEMBER THE FUTURE -->
+    <section id="futureSection" class="hidden">
+      <div class="prompt-callout prompt-callout-future">
+        <h2>Remember the Future — 6 Months Out</h2>
+        <p>Imagine it's 6 months from now and we've nailed it. Write a headline describing our win, then upvote your favorites.</p>
+      </div>
+
+      <div class="card composer-card">
+        <form id="joinFutureForm" autocomplete="off">
+          <div class="composer-row">
+            <input
+              id="joinFutureInput"
+              class="text-input"
+              type="text"
+              maxlength="240"
+              placeholder="Write a headline from 6 months in the future…"
+              required
+            />
+            <button id="joinFutureSubmitBtn" type="submit" class="btn btn-primary">Post</button>
+          </div>
+          <div class="composer-meta">
+            <span>Posted anonymously · press Enter to submit</span>
+            <span id="futureCharCounter">0 / 240</span>
+          </div>
+        </form>
+      </div>
+
+      <div id="futureHiddenNotice" class="blind-banner hidden">
+        <span>Headlines are hidden during silent brainstorm. Everything will appear once revealed for upvoting &amp; grouping!</span>
+      </div>
+
+      <div id="joinFutureGroups" style="display:flex;flex-direction:column;gap:14px;"></div>
     </section>
   </main>
 
